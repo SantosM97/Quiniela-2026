@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiniela Mundial 2026 - Generador de Imagen</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #00664d; 
+            --secondary-color: #f0f4f8;
+            --text-color: #2c3e50;
+            --btn-hover: #004d39;
+            --active-color: #ffc107; 
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--secondary-color); color: var(--text-color); margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .container { background: #fff; width: 95%; max-width: 550px; padding: 2rem; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.1); text-align: center; }
+        h1, h2, h3 { margin-top: 0; color: #1a252f; }
+        .step { display: none; }
+        .step.active { display: block; }
+        input[type="text"] { width: 80%; padding: 12px; margin: 15px 0; border: 2px solid #ddd; border-radius: 8px; font-size: 1rem; text-align: center; }
+        button { background-color: var(--primary-color); color: white; border: none; padding: 12px 24px; font-size: 1rem; border-radius: 8px; cursor: pointer; transition: all 0.3s ease; font-weight: bold; }
+        button:hover { background-color: var(--btn-hover); transform: translateY(-2px); }
+        button:disabled { background-color: #ccc; cursor: not-allowed; transform: none; }
+        
+        .match-info { margin-bottom: 20px; }
+        .group-tag { background: var(--primary-color); color: white; padding: 6px 15px; border-radius: 20px; font-size: 0.9rem; font-weight: bold; display: inline-block; }
+        .progress-text { font-size: 0.85rem; color: #7f8c8d; margin-top: 10px; }
+        .teams-container { display: flex; justify-content: space-between; align-items: center; font-size: 1.1rem; font-weight: bold; margin: 20px 0; background-color: #f8f9fa; padding: 20px 10px; border-radius: 12px; border: 1px solid #e9ecef; }
+        .team { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .flag-main { width: 70px; border-radius: 4px; box-shadow: 0 3px 6px rgba(0,0,0,0.15); }
+        .vs { font-size: 1.2rem; color: #bdc3c7; font-weight: 900; }
+        
+        .options { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 25px; }
+        .option-btn { background-color: #ecf0f1; color: var(--text-color); padding: 15px 5px; font-size: 0.95rem; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        .flag-mini { width: 30px; border-radius: 2px; }
+        .option-btn.selected { background-color: var(--active-color); border: 2px solid #d39e00; color: #000; }
+
+        .preview-container { width: 100%; overflow-x: auto; margin-bottom: 20px; border: 1px solid #ddd; border-radius: 8px; }
+        #printable-area { width: 1000px; background: white; padding: 30px; box-sizing: border-box; color: #000; font-family: Arial, sans-serif; text-align: left; }
+        .print-header { text-align: center; margin-bottom: 20px; border-bottom: 3px solid #000; padding-bottom: 10px; }
+        .print-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+        .print-group { border: 2px solid #333; border-radius: 6px; padding: 10px; }
+        .print-group h3 { margin: 0 0 10px 0; background: #eee; padding: 5px; text-align: center; font-size: 14px; border-bottom: 1px solid #333; }
+        .print-match { display: flex; justify-content: space-between; align-items: center; font-size: 11px; padding: 6px 0; border-bottom: 1px dashed #ccc; }
+        .match-teams { width: 45%; font-weight: bold; }
+        
+        /* COLORES DE SELECCIÓN EN IMAGEN */
+        .match-pick { width: 22%; text-align: center; padding: 4px; border-radius: 4px; font-weight: bold; color: white; font-size: 10px; }
+        .pick-L { background-color: #27ae60; } /* Verde para Local */
+        .pick-E { background-color: #7f8c8d; } /* Gris para Empate */
+        .pick-V { background-color: #c0392b; } /* Rojo para Visitante */
+        
+        .match-score { width: 30%; display: flex; gap: 5px; justify-content: flex-end; }
+        .score-box { border: 1px solid #000; font-size: 9px; padding: 2px 4px; color: #666; width: 20px; text-align: center; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="step-1" class="step active">
+        <h1>Quiniela 2026 🏆</h1>
+        <p>¡Prepárate para los 72 partidos! Ingresa tu nombre para comenzar.</p>
+        <input type="text" id="playerName" placeholder="Nombre del Jugador">
+        <br>
+        <button onclick="startQuiz()">Comenzar</button>
+    </div>
+
+    <div id="step-2" class="step">
+        <div class="match-info">
+            <span class="group-tag" id="ui-group">Grupo X</span>
+            <p class="progress-text">Partido <span id="ui-current-match" style="font-weight:bold; color:#000;">1</span> de 72</p>
+        </div>
+        
+        <div class="teams-container">
+            <div class="team">
+                <img id="flag-home" class="flag-main" src="" alt="Local">
+                <span id="ui-home"></span>
+            </div>
+            <div class="vs">VS</div>
+            <div class="team">
+                <img id="flag-away" class="flag-main" src="" alt="Visitante">
+                <span id="ui-away"></span>
+            </div>
+        </div>
+
+        <div class="options">
+            <button class="option-btn" id="btn-home" onclick="selectPrediction('L')"></button>
+            <button class="option-btn" id="btn-draw" onclick="selectPrediction('E')">
+                <span style="font-size: 1.5rem;">⚖️</span> Empate
+            </button>
+            <button class="option-btn" id="btn-away" onclick="selectPrediction('V')"></button>
+        </div>
+
+        <div class="nav-buttons">
+            <button id="btn-prev" onclick="prevMatch()" style="background-color: #7f8c8d;">Anterior</button>
+            <button id="btn-next" onclick="nextMatch()" disabled>Siguiente</button>
+        </div>
+    </div>
+
+    <div id="step-3" class="step">
+        <h2>¡Quiniela Completada! 🎉</h2>
+        <div class="preview-container">
+            <div id="printable-area">
+                <div class="print-header">
+                    <h1 style="margin:0; font-size: 24px;">🏆 QUINIELA FASE DE GRUPOS 2026</h1>
+                    <h2 style="margin:5px 0 0 0; color: #333;" id="print-player-name">Jugador: </h2>
+                </div>
+                <div class="print-grid" id="print-grid"></div>
+            </div>
+        </div>
+        <button id="btn-download" onclick="downloadImage()" style="background-color: #e67e22;">📸 Descargar Imagen</button>
+        <br><br>
+        <button onclick="location.reload()" style="background-color: #c0392b;">Empezar de nuevo</button>
+    </div>
+</div>
+
+<script>
+    const groupData = {
+        "A": [{n:"México", c:"mx"}, {n:"Sudáfrica", c:"za"}, {n:"Corea del Sur", c:"kr"}, {n:"República Checa", c:"cz"}],
+        "B": [{n:"Canadá", c:"ca"}, {n:"Bosnia y Herz.", c:"ba"}, {n:"Catar", c:"qa"}, {n:"Suiza", c:"ch"}],
+        "C": [{n:"Brasil", c:"br"}, {n:"Marruecos", c:"ma"}, {n:"Haití", c:"ht"}, {n:"Escocia", c:"gb-sct"}],
+        "D": [{n:"Estados Unidos", c:"us"}, {n:"Paraguay", c:"py"}, {n:"Australia", c:"au"}, {n:"Turquía", c:"tr"}],
+        "E": [{n:"Alemania", c:"de"}, {n:"Curazao", c:"cw"}, {n:"Costa de Marfil", c:"ci"}, {n:"Ecuador", c:"ec"}],
+        "F": [{n:"Países Bajos", c:"nl"}, {n:"Japón", c:"jp"}, {n:"Suecia", c:"se"}, {n:"Túnez", c:"tn"}],
+        "G": [{n:"Bélgica", c:"be"}, {n:"Egipto", c:"eg"}, {n:"Irán", c:"ir"}, {n:"Nueva Zelanda", c:"nz"}],
+        "H": [{n:"España", c:"es"}, {n:"Cabo Verde", c:"cv"}, {n:"Arabia Saudita", c:"sa"}, {n:"Uruguay", c:"uy"}],
+        "I": [{n:"Francia", c:"fr"}, {n:"Senegal", c:"sn"}, {n:"Irak", c:"iq"}, {n:"Noruega", c:"no"}],
+        "J": [{n:"Argentina", c:"ar"}, {n:"Argelia", c:"dz"}, {n:"Austria", c:"at"}, {n:"Jordania", c:"jo"}],
+        "K": [{n:"Portugal", c:"pt"}, {n:"RD Congo", c:"cd"}, {n:"Uzbekistán", c:"uz"}, {n:"Colombia", c:"co"}],
+        "L": [{n:"Inglaterra", c:"gb-eng"}, {n:"Croacia", c:"hr"}, {n:"Ghana", c:"gh"}, {n:"Panamá", c:"pa"}]
+    };
+
+    const matches = [];
+    let matchCounter = 1;
+    const matchups = [[0,1], [2,3], [3,1], [0,2], [3,0], [1,2]];
+
+    for (const [groupName, teams] of Object.entries(groupData)) {
+        matchups.forEach(pair => {
+            matches.push({ id: matchCounter++, group: `Grupo ${groupName}`, home: teams[pair[0]].n, homeCode: teams[pair[0]].c, away: teams[pair[1]].n, awayCode: teams[pair[1]].c });
+        });
+    }
+
+    let playerName = "", currentIndex = 0, userPredictions = {};
+
+    function startQuiz() {
+        playerName = document.getElementById('playerName').value.trim();
+        if (!playerName) return;
+        document.getElementById('step-1').classList.remove('active');
+        document.getElementById('step-2').classList.add('active');
+        loadMatch();
+    }
+
+    function loadMatch() {
+        const match = matches[currentIndex];
+        document.getElementById('ui-group').innerText = match.group;
+        document.getElementById('ui-current-match').innerText = match.id;
+        document.getElementById('ui-home').innerText = match.home;
+        document.getElementById('ui-away').innerText = match.away;
+        document.getElementById('flag-home').src = `https://flagcdn.com/w80/${match.homeCode}.png`;
+        document.getElementById('flag-away').src = `https://flagcdn.com/w80/${match.awayCode}.png`;
+        document.getElementById('btn-home').innerHTML = `<img src="https://flagcdn.com/w40/${match.homeCode}.png" class="flag-mini"> ${match.home}`;
+        document.getElementById('btn-away').innerHTML = `<img src="https://flagcdn.com/w40/${match.awayCode}.png" class="flag-mini"> ${match.away}`;
+        
+        document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+        if(userPredictions[match.id]) document.getElementById(userPredictions[match.id] === 'L' ? 'btn-home' : userPredictions[match.id] === 'E' ? 'btn-draw' : 'btn-away').classList.add('selected');
+        
+        document.getElementById('btn-next').disabled = !userPredictions[match.id];
+        document.getElementById('btn-prev').style.display = currentIndex === 0 ? "none" : "inline-block";
+        document.getElementById('btn-next').innerText = currentIndex === matches.length - 1 ? "Generar Imagen" : "Siguiente";
+    }
+
+    function selectPrediction(res) {
+        userPredictions[matches[currentIndex].id] = res;
+        document.getElementById('btn-next').disabled = false;
+        if (currentIndex < matches.length - 1) setTimeout(() => nextMatch(), 300);
+        else loadMatch();
+    }
+
+    function nextMatch() { if(currentIndex < matches.length -1) { currentIndex++; loadMatch(); } else buildPrintLayout(); }
+    function prevMatch() { if(currentIndex > 0) { currentIndex--; loadMatch(); } }
+
+    function buildPrintLayout() {
+        document.getElementById('step-2').classList.remove('active');
+        document.getElementById('step-3').classList.add('active');
+        document.getElementById('print-player-name').innerText = `Jugador: ${playerName.toUpperCase()}`;
+        
+        const grid = document.getElementById('print-grid');
+        grid.innerHTML = '';
+
+        const grouped = matches.reduce((acc, m) => { (acc[m.group] = acc[m.group] || []).push(m); return acc; }, {});
+
+        for (const [group, ms] of Object.entries(grouped)) {
+            let html = `<div class="print-group"><h3>${group}</h3>`;
+            ms.forEach(m => {
+                const p = userPredictions[m.id];
+                const colorClass = p === 'L' ? 'pick-L' : p === 'E' ? 'pick-E' : 'pick-V';
+                const label = p === 'L' ? m.home.substring(0,3).toUpperCase() : p === 'E' ? 'EMP' : m.away.substring(0,3).toUpperCase();
+                html += `<div class="print-match"><div class="match-teams">${m.home} vs ${m.away}</div><div class="match-pick ${colorClass}">${label}</div><div class="match-score"><span class="score-box"></span><span class="score-box"></span></div></div>`;
+            });
+            grid.innerHTML += html + `</div>`;
+        }
+    }
+
+    function downloadImage() {
+        html2canvas(document.getElementById('printable-area'), { scale: 2 }).then(c => {
+            let a = document.createElement('a'); a.download = `Quiniela_${playerName}.png`; a.href = c.toDataURL("image/png"); a.click();
+        });
+    }
+</script>
+</body>
+</html>
